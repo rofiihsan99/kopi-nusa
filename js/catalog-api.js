@@ -143,29 +143,58 @@ function perbaruiRingkasan(items) {
   }
 }
 
-function buatKartuProduk(produk) {
+function createProductCard(produk) {
+  const namaProduk = produk.name || "Produk tanpa nama";
+  const kategori = produk.category || "Tanpa kategori";
+
+  const kolom = document.createElement("div");
+  kolom.classList.add("col-md-6", "col-lg-4");
+
   const card = document.createElement("article");
-  card.classList.add("product-card", "js-product-card");
+  card.classList.add("card", "product-card", "js-product-card", "h-100");
   card.dataset.productId = produk.id || "";
+
+  const body = document.createElement("div");
+  body.classList.add("card-body", "d-flex", "flex-column", "gap-2");
+
+  const top = document.createElement("div");
+  top.classList.add("product-card-top");
+
+  const badgeKategori = document.createElement("span");
+  badgeKategori.classList.add("badge", "kopi-badge");
+  badgeKategori.textContent = kategori;
+  top.append(badgeKategori);
 
   if (produk.featured === true) {
     const badgeUnggulan = document.createElement("span");
-    badgeUnggulan.classList.add("featured-badge");
-    badgeUnggulan.textContent = "Produk unggulan";
-    card.append(badgeUnggulan);
+    badgeUnggulan.classList.add("badge", "kopi-badge", "kopi-badge-emas");
+    badgeUnggulan.textContent = "Unggulan";
+    top.append(badgeUnggulan);
   }
 
-  const namaProduk = produk.name || "Produk tanpa nama";
+  const stok = statusStok(produk.stock);
+  const badgeStok = document.createElement("span");
+  badgeStok.classList.add("badge", "stock-badge");
+
+  if (stok.className) {
+    badgeStok.classList.add(stok.className);
+  }
+
+  badgeStok.textContent = stok.label;
+  top.append(badgeStok);
 
   const judul = document.createElement("h3");
+  judul.classList.add("card-title");
   judul.textContent = namaProduk;
-  card.append(judul);
 
   const catatanKategori = document.createElement("p");
   catatanKategori.classList.add("category-note");
-  catatanKategori.textContent =
-    produk.categoryNote || produk.category || "Tanpa kategori";
-  card.append(catatanKategori);
+  catatanKategori.textContent = produk.categoryNote || kategori;
+
+  const deskripsi = document.createElement("p");
+  deskripsi.classList.add("product-description");
+  deskripsi.textContent =
+    produk.description || "Deskripsi produk belum tersedia.";
 
   const harga = document.createElement("p");
   harga.classList.add("price");
@@ -192,32 +221,31 @@ function buatKartuProduk(produk) {
     harga.append(hargaSatuan);
   }
 
-  card.append(harga);
-
-  const stok = statusStok(produk.stock);
-  const badgeStok = document.createElement("span");
-  badgeStok.classList.add("stock-badge");
-
-  if (stok.className) {
-    badgeStok.classList.add(stok.className);
-  }
-
-  badgeStok.textContent = stok.label;
-  card.append(badgeStok);
-
-  const deskripsi = document.createElement("p");
-  deskripsi.classList.add("product-description");
-  deskripsi.textContent = produk.description || "Deskripsi produk belum tersedia.";
-  card.append(deskripsi);
+  const actions = document.createElement("div");
+  actions.classList.add("product-actions", "mt-auto");
 
   const tautanKontak = document.createElement("a");
-  tautanKontak.classList.add("product-action");
+  tautanKontak.classList.add("btn", "btn-kopi");
   tautanKontak.href = "kontak.html";
   tautanKontak.textContent = "Tanya produk";
   tautanKontak.setAttribute("aria-label", `Tanya produk ${namaProduk}`);
-  card.append(tautanKontak);
 
-  return card;
+  const ikon = document.createElement("i");
+  ikon.classList.add("bi", "bi-arrow-up-right");
+  ikon.setAttribute("aria-hidden", "true");
+  tautanKontak.append(ikon);
+
+  const tautanHarga = document.createElement("a");
+  tautanHarga.classList.add("product-link");
+  tautanHarga.href = "#harga-title";
+  tautanHarga.textContent = "Lihat daftar harga";
+
+  actions.append(tautanKontak, tautanHarga);
+  body.append(top, judul, catatanKategori, deskripsi, harga, actions);
+  card.append(body);
+  kolom.append(card);
+
+  return kolom;
 }
 
 function renderProducts(items) {
@@ -228,7 +256,7 @@ function renderProducts(items) {
 
   if (daftar.length === 0) {
     const emptyState = document.createElement("p");
-    emptyState.classList.add("empty-state");
+    emptyState.classList.add("empty-state", "col-12");
 
     if (pesanError) {
       emptyState.textContent = pesanError;
@@ -245,7 +273,7 @@ function renderProducts(items) {
     const fragment = document.createDocumentFragment();
 
     daftar.forEach((produk) => {
-      fragment.append(buatKartuProduk(produk));
+      fragment.append(createProductCard(produk));
     });
 
     produkGrid.append(fragment);
@@ -311,11 +339,17 @@ async function loadProducts() {
   }
 }
 
+function aktifkanFilter(daftarTombol, tombolAktif) {
+  daftarTombol.forEach((item) => {
+    const aktif = item === tombolAktif;
+    item.classList.toggle("is-active", aktif);
+    item.setAttribute("aria-pressed", String(aktif));
+  });
+}
+
 tombolFilter.forEach((tombol) => {
   tombol.addEventListener("click", () => {
-    tombolFilter.forEach((item) => item.classList.remove("is-active"));
-    tombol.classList.add("is-active");
-
+    aktifkanFilter(tombolFilter, tombol);
     stateFilter.kategori = tombol.dataset.filter || "Semua";
     renderProducts(produkSesuaiFilter());
   });
@@ -323,9 +357,7 @@ tombolFilter.forEach((tombol) => {
 
 tombolFilterStok.forEach((tombol) => {
   tombol.addEventListener("click", () => {
-    tombolFilterStok.forEach((item) => item.classList.remove("is-active"));
-    tombol.classList.add("is-active");
-
+    aktifkanFilter(tombolFilterStok, tombol);
     stateFilter.stok = tombol.dataset.stockFilter || "Semua";
     renderProducts(produkSesuaiFilter());
   });
@@ -337,14 +369,15 @@ if (tombolReset) {
     stateFilter.stok = "Semua";
 
     tombolFilter.forEach((item) => {
-      item.classList.toggle("is-active", item.dataset.filter === "Semua");
+      const aktif = item.dataset.filter === "Semua";
+      item.classList.toggle("is-active", aktif);
+      item.setAttribute("aria-pressed", String(aktif));
     });
 
     tombolFilterStok.forEach((item) => {
-      item.classList.toggle(
-        "is-active",
-        item.dataset.stockFilter === "Semua"
-      );
+      const aktif = item.dataset.stockFilter === "Semua";
+      item.classList.toggle("is-active", aktif);
+      item.setAttribute("aria-pressed", String(aktif));
     });
 
     renderProducts(produkSesuaiFilter());
